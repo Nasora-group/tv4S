@@ -14,34 +14,21 @@
   }
   function parse(text){
     const channels=[]; let current=null;
-    for(const raw of String(text||'').replace(/^\\uFEFF/,'').split(/\\r?\\n/)){
+    for(const raw of String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/)){
       const line=raw.trim();
       if(line.startsWith('#EXTINF')){
         const name=readTitle(line);
         const urlCountry=readAttr(line,'tvg-country').split(/[;,]/).map(x=>x.trim()).filter(Boolean);
-        current={
-          name:name||'Chaîne sans nom',
-          logo:readAttr(line,'tvg-logo'),
-          country:urlCountry[0]||readAttr(line,'tvg-language')||'Autres',
-          group:readAttr(line,'group-title')||'Général',
-          language:readAttr(line,'tvg-language'),
-          id:readAttr(line,'tvg-id')
-        };
+        current={name:name||'Chaîne sans nom',logo:readAttr(line,'tvg-logo'),country:urlCountry[0]||'Autres',group:readAttr(line,'group-title')||'Général',language:readAttr(line,'tvg-language'),id:readAttr(line,'tvg-id')};
       }else if(line&&!line.startsWith('#')){
-        if(current&&/^https?:\\/\\//i.test(line)){
-          channels.push({...current,url:line});
-        }
+        if(current&&/^https?:\/\//i.test(line)) channels.push({...current,url:line});
         current=null;
       }
     }
     const seen=new Set();
-    return channels.filter(c=>{
-      const key=c.url;
-      if(seen.has(key)) return false;
-      seen.add(key); return true;
-    });
+    return channels.filter(c=>{if(seen.has(c.url))return false;seen.add(c.url);return true});
   }
   const api={parse};
-  if(typeof module!=='undefined'&&module.exports) module.exports=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.NdallaM3U=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
