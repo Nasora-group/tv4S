@@ -4,10 +4,9 @@ Application web de télévision en direct, pensée pour mobile et prête à êtr
 
 ## Première étape : tester sur le Web
 
-Le site est publié avec GitHub Pages depuis le dossier `/docs` de la branche `main` :
-https://nasora-group.github.io/tv4S/
+L'adresse de test prévue est : https://nasora-group.github.io/tv4S/
 
-Pour activer GitHub Pages : **Settings → Pages → Deploy from a branch → main → /docs → Save**.
+Pour la rendre accessible si GitHub Pages n'est pas encore activé : **Settings → Pages → Deploy from a branch → main → /docs → Save**. GitHub publiera ensuite automatiquement le site.
 
 ## Fonctionnalités
 
