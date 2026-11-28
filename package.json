@@ -1,0 +1,6 @@
+{
+  "name": "tv4s",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "start": "python3 -m http.server 8080 -d docs", "test": "node --test tests/*.test.js" }
+}

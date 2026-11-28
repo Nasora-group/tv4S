@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>TV4S</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>TV<b>4S</b></h1>
+  <input id="search" type="search" placeholder="Rechercher une chaîne" aria-label="Rechercher une chaîne">
+  <button id="importBtn" type="button">Ma liste M3U</button>
+</header>
+<main>
+  <section id="playerBox">
+    <video id="video" controls playsinline></video>
+    <div id="now" aria-live="polite">Choisissez une chaîne.</div>
+    <a id="external" target="_blank" rel="noopener" hidden>Ouvrir dans un nouvel onglet</a>
+  </section>
+  <section id="browse">
+    <div class="filters">
+      <select id="group" aria-label="Pays ou catégorie"></select>
+      <button id="favBtn" type="button" aria-pressed="false">★ Favoris</button>
+    </div>
+    <p id="status" aria-live="polite">Chargement des chaînes…</p>
+    <ul id="list"></ul>
+    <button id="more" type="button" hidden>Afficher plus</button>
+  </section>
+</main>
+<dialog id="dlg">
+  <form method="dialog">
+    <h2>Ma liste M3U</h2>
+    <p>Ajoutez une liste que vous avez le droit d'utiliser.</p>
+    <label>Adresse de la liste<input id="m3uUrl" type="url" placeholder="https://…/liste.m3u"></label>
+    <label>ou fichier<input id="m3uFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl"></label>
+    <p id="dlgError" role="alert"></p>
+    <menu>
+      <button type="button" id="reset">Liste par défaut</button>
+      <button value="cancel">Fermer</button>
+      <button type="button" id="load" class="primary">Charger</button>
+    </menu>
+  </form>
+</dialog>
+<footer>Chaînes gratuites référencées par <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener">Free-TV/IPTV</a>. TV4S n'héberge aucun flux.</footer>
+<script src="vendor/hls.min.js"></script>
+<script src="m3u.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
