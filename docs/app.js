@@ -1,8 +1,11 @@
 (() => {
   'use strict';
-  const PLAYLIST='https://iptv-org.github.io/iptv/index.m3u', PAGE_SIZE=36;
+  const PLAYLIST='https://iptv-org.github.io/iptv/index.m3u';
+  const HEALTH_INDEX='https://dearbulut.github.io/iptv/api/v1/search.json';
+  const HEALTH_API='https://dearbulut.github.io/iptv/api/v1/channels/';
+  const PAGE_SIZE=36;
   const $=id=>document.getElementById(id), video=$('video');
-  const state={all:[],visible:PAGE_SIZE,active:'all',selected:null,hls:null,installPrompt:null};
+  const state={all:[],visible:PAGE_SIZE,active:'all',selected:null,hls:null,installPrompt:null,health:new Map(),healthLoaded:false,sources:[],sourceIndex:0,retrying:false,fallbackPromise:null};
   const favorites=new Set(readStore('favorites',[]));
   function readStore(key,fallback){try{return JSON.parse(localStorage.getItem('ndalla.'+key))??fallback}catch{return fallback}}
   function saveStore(key,value){try{localStorage.setItem('ndalla.'+key,JSON.stringify(value))}catch{}}
@@ -11,9 +14,13 @@
   const labelCountry=c=>{const code=(c.country||'').toUpperCase();if(!code||code==='AUTRES')return 'Autres';return /^[A-Z]{2}$/.test(code)?(countryNames.of(code)||code):c.country};
   const unique=arr=>[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
   const languagesOf=c=>(c.language||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean);
+  function healthOf(c){return c.id?state.health.get(c.id)||{status:'unknown',online:false,score:0}: {status:'unknown',online:false,score:0}}
   function filtered(){
-    const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, language=$('languageFilter').value, category=$('categoryFilter').value;
-    return state.all.filter(c=>(!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!language||languagesOf(c).includes(language))&&(!category||c.group===category)&&(state.active!=='favorites'||favorites.has(c.url)));
+    const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, language=$('languageFilter').value, category=$('categoryFilter').value, availability=$('availabilityFilter').value;
+    return state.all.filter(c=>{
+      const health=healthOf(c);
+      return (!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!language||languagesOf(c).includes(language))&&(!category||c.group===category)&&(!availability||health.status===availability)&&(state.active!=='favorites'||favorites.has(c.url));
+    });
   }
   function setupFilters(){
     $('countryFilter').replaceChildren(new Option('Tous les pays',''),...unique(state.all.map(labelCountry)).map(x=>new Option(x,x)));
@@ -28,37 +35,89 @@
     if(safeLogo(c.logo)){const img=document.createElement('img');img.src=c.logo;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logo.textContent=initials(c.name)};logo.append(img)}else logo.textContent=initials(c.name);
     const details=document.createElement('span');details.className='channel-details';
     const name=document.createElement('strong');name.textContent=c.name;
+    const health=healthOf(c);
     const meta=document.createElement('small');meta.textContent=labelCountry(c)+' · '+c.group;
-    details.append(name,meta);play.append(logo,details);
+    details.append(name,meta);
+    const status=document.createElement('span');status.className='health-badge health-'+health.status;status.textContent=NdallaHealth.label(health.status);status.title=health.score?'Score de disponibilité : '+health.score+'/100':'Aucun contrôle concluant';
+    play.append(logo,details);
+    const side=document.createElement('span');side.className='channel-side';side.append(status);
     const fav=document.createElement('button');fav.type='button';fav.className='favorite-btn';fav.textContent=favorites.has(c.url)?'♥':'♡';fav.setAttribute('aria-label',favorites.has(c.url)?'Retirer des favoris':'Ajouter aux favoris');fav.setAttribute('aria-pressed',String(favorites.has(c.url)));
     fav.addEventListener('click',()=>{favorites.has(c.url)?favorites.delete(c.url):favorites.add(c.url);saveStore('favorites',[...favorites]);render()});
-    play.addEventListener('click',()=>playChannel(c));card.append(play,fav);return card;
+    play.addEventListener('click',()=>playChannel(c));card.append(play,side,fav);return card;
   }
   function render(){
     const list=filtered();$('channelGrid').replaceChildren(...list.slice(0,state.visible).map(channelCard));
-    $('channelCount').textContent=list.length.toLocaleString('fr')+' chaîne'+(list.length>1?'s':'');
-    $('status').textContent=list.length?'':'Aucune chaîne ne correspond à votre recherche.';
+    const known=state.all.filter(c=>healthOf(c).status!=='unknown');
+    const online=known.filter(c=>healthOf(c).status==='online').length;
+    $('channelCount').textContent=list.length.toLocaleString('fr')+' chaîne'+(list.length>1?'s':'')+(state.healthLoaded?' · '+online.toLocaleString('fr')+' fonctionnelles':'');
+    $('status').textContent=list.length?'': 'Aucune chaîne ne correspond à votre recherche.';
     $('loadMore').hidden=list.length<=state.visible;
   }
-  function stopPlayer(){if(state.hls){state.hls.destroy();state.hls=null}video.pause();video.removeAttribute('src');video.load()}
+  function stopPlayer(){if(state.hls){state.hls.destroy();state.hls=null}video.onerror=null;video.pause();video.removeAttribute('src');video.load()}
   function showMessage(message){$('playerMessage').textContent=message}
-  function playChannel(channel){
-    stopPlayer();state.selected=channel;render();$('nowTitle').textContent=channel.name;$('nowMeta').textContent=labelCountry(channel)+' · '+channel.group;
-    $('playerEmpty').classList.add('is-hidden');showMessage('Connexion au flux…');
+  function startSource(index){
+    if(index>=state.sources.length){showMessage('Ce flux ne fonctionne pas. Aucun autre flux vérifié n’est disponible pour cette chaîne.');state.retrying=false;return}
+    state.sourceIndex=index;state.retrying=false;
+    if(state.hls){state.hls.destroy();state.hls=null}
+    video.onerror=()=>tryNextSource();
+    const url=state.sources[index];
+    showMessage(index===0?'Connexion au direct…':'Essai d’un autre flux vérifié…');
     const start=()=>video.play().then(()=>showMessage('')).catch(()=>showMessage('Appuyez sur lecture pour démarrer le direct.'));
-    const failed=()=>showMessage('Ce flux ne répond pas actuellement. Essayez une autre chaîne.');
-    video.onerror=failed;
-    if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&Hls.isSupported()){
+    const failed=()=>tryNextSource();
+    if(/\.m3u8(?:$|\?)/i.test(url)&&window.Hls&&Hls.isSupported()){
       state.hls=new Hls({enableWorker:true,lowLatencyMode:false});
-      state.hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal){failed();stopPlayer()}});
-      state.hls.on(Hls.Events.MANIFEST_PARSED,start);state.hls.loadSource(channel.url);state.hls.attachMedia(video);
-    }else{video.src=channel.url;video.addEventListener('loadedmetadata',start,{once:true});video.load()}
+      state.hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)failed()});
+      state.hls.on(Hls.Events.MANIFEST_PARSED,start);state.hls.loadSource(url);state.hls.attachMedia(video);
+    }else{
+      video.src=url;
+      video.addEventListener('loadedmetadata',start,{once:true});
+      video.load();
+    }
+  }
+  async function tryNextSource(){
+    if(state.retrying)return;
+    state.retrying=true;
+    if(state.fallbackPromise)await state.fallbackPromise;
+    const next=state.sourceIndex+1;
+    if(next<state.sources.length)startSource(next);
+    else{state.retrying=false;showMessage('Ce flux ne répond pas. Aucun autre flux vérifié et compatible n’a été trouvé.')}
+  }
+  async function loadChannelFallbacks(channel){
+    if(!channel.id)return;
+    try{
+      const response=await fetch(HEALTH_API+encodeURIComponent(channel.id)+'.json',{cache:'no-cache'});
+      if(!response.ok)return;
+      const detail=await response.json();
+      const backups=(detail.streams||[])
+        .filter(s=>s&&s.url&&/^https:\/\//i.test(s.url)&&s.health?.status==='online'&&s.browser_playable!==false&&Array.isArray(s.sources)&&s.sources.includes('iptv-org'))
+        .map(s=>s.url).filter(url=>!state.sources.includes(url));
+      state.sources.push(...backups);
+    }catch(error){console.debug('Flux de secours indisponibles:',error)}
+  }
+  function playChannel(channel){
+    stopPlayer();state.selected=channel;state.sources=[channel.url];state.sourceIndex=0;state.retrying=false;render();
+    $('nowTitle').textContent=channel.name;$('nowMeta').textContent=labelCountry(channel)+' · '+channel.group;
+    $('playerEmpty').classList.add('is-hidden');
+    showMessage('Connexion au flux…');
+    state.fallbackPromise=loadChannelFallbacks(channel);
+    startSource(0);
     video.scrollIntoView({behavior:'smooth',block:'center'});
   }
+  async function loadHealth(){
+    try{
+      const response=await fetch(HEALTH_INDEX,{cache:'no-cache'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const index=await response.json();
+      state.health=NdallaHealth.parseIndex(index);state.healthLoaded=state.health.size>0;
+      $('healthInfo').textContent=state.healthLoaded?'Disponibilité estimée selon les derniers contrôles externes. Les chaînes régionales ou non vérifiées ne sont pas supprimées.':'Les états des chaînes ne sont pas encore disponibles.';
+      render();
+    }catch(error){
+      $('healthInfo').textContent='Contrôle externe momentanément indisponible. Les chaînes restent accessibles dans le catalogue.';
+      console.warn('Ndalla TV health index:',error);
+    }
+  }
   $('search').addEventListener('input',()=>{state.visible=PAGE_SIZE;render()});
-  $('countryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
-  $('languageFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
-  $('categoryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
+  ['countryFilter','languageFilter','categoryFilter','availabilityFilter'].forEach(id=>$(id).addEventListener('change',()=>{state.visible=PAGE_SIZE;render()}));
   $('quickFilters').addEventListener('click',e=>{const btn=e.target.closest('[data-filter]');if(!btn)return;state.active=btn.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));state.visible=PAGE_SIZE;render()});
   $('loadMore').addEventListener('click',()=>{state.visible+=PAGE_SIZE;render()});
   $('fullscreenBtn').addEventListener('click',()=>{const box=video.parentElement;if(document.fullscreenElement)document.exitFullscreen?.();else box.requestFullscreen?.()});
@@ -69,5 +128,5 @@
     catch(error){$('status').textContent='Impossible de charger le catalogue. Vérifiez votre connexion puis actualisez la page.';$('channelCount').textContent='Indisponible';console.error('Ndalla TV playlist:',error)}
   }
   if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-  loadPlaylist();
+  loadPlaylist();loadHealth();
 })();
