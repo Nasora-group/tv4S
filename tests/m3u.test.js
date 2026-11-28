@@ -1,38 +1,27 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const { parse, freeOnly } = require('../docs/m3u.js');
-
-const sample = `#EXTM3U
-#EXTINF:-1 tvg-logo="https://x/l.png" group-title="France",Une, deux Ⓖ
-#EXTVLCOPT:network-caching=1000
-https://x/a.m3u8
-#EXTINF:-1 group-title="A, B",Web Ⓨ
-https://www.youtube.com/watch?v=1
-#EXTINF:-1,Canal+ Sport
-https://x/b.m3u8
-#EXTINF:-1,Dangereux
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {parse}=require('../docs/m3u.js');
+const sample=\`#EXTM3U
+#EXTINF:-1 tvg-id="news.fr" tvg-country="FR" tvg-logo="https://example.com/logo.png" group-title="News",Info, Direct
+https://example.com/live/index.m3u8
+#EXTINF:-1 tvg-country="SN" group-title="General",Sunu TV
+https://example.com/sunu.m3u8
+#EXTINF:-1 group-title="News",Doublon
+https://example.com/live/index.m3u8
+#EXTINF:-1,URL non sécurisée
 javascript:alert(1)
-`;
-
-test('analyse les noms, groupes et types', () => {
-  const l = parse(sample);
-  assert.strictEqual(l.length, 3);
-  assert.deepStrictEqual([l[0].name, l[0].geo, l[0].group], ['Une, deux', true, 'France']);
-  assert.deepStrictEqual([l[1].group, l[1].kind], ['A, B', 'web']);
+\`;
+test('lit les chaînes, attributs et titres avec virgule',()=>{
+ const list=parse(sample);
+ assert.equal(list.length,2);
+ assert.equal(list[0].name,'Info, Direct');
+ assert.equal(list[0].country,'FR');
+ assert.equal(list[0].group,'News');
+ assert.equal(list[1].country,'SN');
 });
-
-test('écarte les bouquets payants', () => {
-  assert.deepStrictEqual(freeOnly(parse(sample)).map(c => c.name), ['Une, deux', 'Web']);
+test('ignore les lignes sans URL http(s) et supprime les doublons',()=>{
+ const list=parse(sample);
+ assert.ok(list.every(c=>/^https?:\/\//.test(c.url)));
+ assert.equal(new Set(list.map(c=>c.url)).size,list.length);
 });
-
-test('fusionne sans doublon', () => {
-  const { merge } = require('../docs/m3u.js');
-  const l = parse(sample);
-  assert.strictEqual(merge(l, l).length, l.length);
-});
-
-test('la sélection locale est lisible sur une page https', () => {
-  const l = parse(require('fs').readFileSync(__dirname + '/../docs/selection.m3u', 'utf8'));
-  assert.ok(l.some(c => c.group === 'Sénégal') && l.some(c => c.group === 'France'));
-  assert.ok(l.every(c => c.url.startsWith('https:')));
-});
+test('accepte une playlist vide sans planter',()=>assert.deepEqual(parse('#EXTM3U'),[]));

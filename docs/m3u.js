@@ -1,62 +1,34 @@
-// Analyse des listes M3U (utilisable dans le navigateur et dans les tests Node).
-(function (root) {
-  // Chaînes d'un bouquet payant : écartées même si la source les référence.
-  const PAID = /\b(canal\s?\+|bein|rmc sport|sky sports?|ocs)(?![a-z])/i;
-
-  function attr(line, name) {
-    const m = line.match(new RegExp(name + '="([^"]*)"'));
-    return m ? m[1].trim() : '';
+// M3U parser partagé entre le navigateur et les tests Node.js.
+(function(root){
+  function readAttr(line,key){
+    const re=new RegExp('(?:^|\\s)'+key+'="([^"]*)"','i');
+    const match=line.match(re); return match?match[1].trim():'';
   }
-
-  // Le nom suit la première virgule située hors des guillemets.
-  function title(line) {
-    let quoted = false;
-    for (let i = 0; i < line.length; i++) {
-      if (line[i] === '"') quoted = !quoted;
-      else if (line[i] === ',' && !quoted) return line.slice(i + 1).trim();
+  function readTitle(line){
+    let quoted=false;
+    for(let i=0;i<line.length;i++){
+      if(line[i]==='"') quoted=!quoted;
+      else if(line[i]===','&&!quoted) return line.slice(i+1).trim();
     }
-    return '';
+    return readAttr(line,'tvg-name')||'Chaîne sans nom';
   }
-
-  function kind(url) {
-    if (/(youtube\.com|youtu\.be|twitch\.tv|dailymotion\.com)\//i.test(url)) return 'web';
-    if (/\.mpd(\?|$)/i.test(url)) return 'dash';
-    return 'stream';
-  }
-
-  function parse(text) {
-    const out = [];
-    let cur = null;
-    for (const raw of String(text).split(/\r?\n/)) {
-      const line = raw.trim();
-      if (line.startsWith('#EXTINF')) {
-        const full = title(line) || attr(line, 'tvg-name') || 'Sans nom';
-        cur = {
-          name: full.replace(/[ⓈⒼⓎⓉⒹ]/g, '').trim(),
-          geo: full.includes('Ⓖ'),
-          logo: attr(line, 'tvg-logo'),
-          group: attr(line, 'group-title') || 'Autres'
-        };
-      } else if (line && !line.startsWith('#')) {
-        if (cur && /^https?:\/\//i.test(line)) out.push({ ...cur, url: line, kind: kind(line) });
-        cur = null;
+  function parse(text){
+    const channels=[]; let current=null;
+    for(const raw of String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/)){
+      const line=raw.trim();
+      if(line.startsWith('#EXTINF')){
+        const name=readTitle(line);
+        const urlCountry=readAttr(line,'tvg-country').split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+        current={name:name||'Chaîne sans nom',logo:readAttr(line,'tvg-logo'),country:urlCountry[0]||'Autres',group:readAttr(line,'group-title')||'Général',language:readAttr(line,'tvg-language'),id:readAttr(line,'tvg-id')};
+      }else if(line&&!line.startsWith('#')){
+        if(current&&/^https?:\/\//i.test(line)) channels.push({...current,url:line});
+        current=null;
       }
     }
-    return out;
+    const seen=new Set();
+    return channels.filter(c=>{if(seen.has(c.url))return false;seen.add(c.url);return true});
   }
-
-  const freeOnly = list => list.filter(c => !PAID.test(c.name));
-
-  // Réunit deux listes sans répéter une adresse dans un même groupe.
-  function merge(first, second) {
-    const seen = new Set();
-    return [...first, ...second].filter(c => {
-      const key = c.group + '|' + c.url;
-      return !seen.has(key) && seen.add(key);
-    });
-  }
-
-  const api = { parse, freeOnly, merge };
-  if (typeof module !== 'undefined') module.exports = api;
-  else root.M3U = api;
-})(this);
+  const api={parse};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  else root.NdallaM3U=api;
+})(typeof globalThis!=='undefined'?globalThis:this);

@@ -1,166 +1,69 @@
 (() => {
-  const SOURCE = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
-  const PAGE = 100;
-  const $ = id => document.getElementById(id);
-  const video = $('video');
-
-  // Le stockage du navigateur peut être indisponible (navigation privée, quota).
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem('tv4s.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('tv4s.' + k, JSON.stringify(v)); } catch {} },
-    del(k) { try { localStorage.removeItem('tv4s.' + k); } catch {} }
-  };
-
-  let channels = [], shown = PAGE, current = null, hls = null, onlyFav = false, timer = null;
-  const favs = new Set(store.get('favs', []));
-  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  // Une page https ne peut pas lire un flux http (contenu mixte).
-  const blocked = c => c.kind === 'dash' || (location.protocol === 'https:' && c.kind === 'stream' && c.url.startsWith('http:'));
-
-  function setChannels(list, preferred) {
-    channels = list.filter(c => !blocked(c));
-    const groups = [...new Set(channels.map(c => c.group))].sort((a, b) => a.localeCompare(b, 'fr'));
-    $('group').replaceChildren(new Option('Tous les pays et catégories', ''), ...groups.map(g => new Option(g, g)));
-    if (groups.includes(preferred)) $('group').value = preferred;
-    shown = PAGE;
-    render();
+  'use strict';
+  const PLAYLIST='https://iptv-org.github.io/iptv/index.m3u', PAGE_SIZE=36;
+  const $=id=>document.getElementById(id), video=$('video');
+  const state={all:[],visible:PAGE_SIZE,active:'all',selected:null,hls:null,installPrompt:null};
+  const favorites=new Set(readStore('favorites',[]));
+  function readStore(key,fallback){try{return JSON.parse(localStorage.getItem('ndalla.'+key))??fallback}catch{return fallback}}
+  function saveStore(key,value){try{localStorage.setItem('ndalla.'+key,JSON.stringify(value))}catch{}}
+  const safeLogo=url=>/^https:\/\//i.test(url||'');
+  const labelCountry=c=>c.country&&c.country!=='Autres'?c.country:'Autres';
+  const unique=arr=>[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  function filtered(){
+    const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, category=$('categoryFilter').value;
+    return state.all.filter(c=>(!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!category||c.group===category)&&(state.active!=='favorites'||favorites.has(c.url)));
   }
-
-  function filtered() {
-    const q = fold($('search').value.trim()), g = $('group').value;
-    // Une recherche porte sur toutes les chaînes, quel que soit le pays choisi.
-    return channels.filter(c =>
-      (q ? fold(c.name).includes(q) : !g || onlyFav || c.group === g) &&
-      (!onlyFav || favs.has(c.url)));
+  function setupFilters(){
+    $('countryFilter').replaceChildren(new Option('Tous les pays',''),...unique(state.all.map(labelCountry)).map(x=>new Option(x,x)));
+    $('categoryFilter').replaceChildren(new Option('Toutes les catégories',''),...unique(state.all.map(c=>c.group)).map(x=>new Option(x,x)));
   }
-
-  function el(tag, props, ...kids) {
-    const n = Object.assign(document.createElement(tag), props);
-    n.append(...kids);
-    return n;
+  function initials(name){return(name||'TV').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+  function channelCard(c){
+    const card=document.createElement('article');card.className='channel-card'+(state.selected?.url===c.url?' selected':'');
+    const play=document.createElement('button');play.className='channel-main';play.type='button';play.setAttribute('aria-label','Regarder '+c.name);
+    const logo=document.createElement('span');logo.className='channel-logo';
+    if(safeLogo(c.logo)){const img=document.createElement('img');img.src=c.logo;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logo.textContent=initials(c.name)};logo.append(img)}else logo.textContent=initials(c.name);
+    const details=document.createElement('span');details.className='channel-details';
+    const name=document.createElement('strong');name.textContent=c.name;
+    const meta=document.createElement('small');meta.textContent=labelCountry(c)+' · '+c.group;
+    details.append(name,meta);play.append(logo,details);
+    const fav=document.createElement('button');fav.type='button';fav.className='favorite-btn';fav.textContent=favorites.has(c.url)?'♥':'♡';fav.setAttribute('aria-label',favorites.has(c.url)?'Retirer des favoris':'Ajouter aux favoris');fav.setAttribute('aria-pressed',String(favorites.has(c.url)));
+    fav.addEventListener('click',()=>{favorites.has(c.url)?favorites.delete(c.url):favorites.add(c.url);saveStore('favorites',[...favorites]);render()});
+    play.addEventListener('click',()=>playChannel(c));card.append(play,fav);return card;
   }
-
-  function row(c) {
-    let logo = el('span', { className: 'ph' });
-    if (/^https:/.test(c.logo)) {
-      logo = el('img', { src: c.logo, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
-      logo.onerror = () => logo.replaceWith(el('span', { className: 'ph' }));
-    }
-    const note = [c.group, c.geo && 'limitée à certains pays', c.kind === 'web' && 'lien externe'].filter(Boolean).join(' · ');
-    const ch = el('button', { type: 'button', className: 'ch', onclick: () => play(c) },
-      logo, el('span', {}, c.name, el('small', {}, note)));
-    const star = el('button', { type: 'button', className: 'star', title: 'Favori', onclick: () => {
-      favs.has(c.url) ? favs.delete(c.url) : favs.add(c.url);
-      store.set('favs', [...favs]);
-      render();
-    } }, '★');
-    star.setAttribute('aria-pressed', favs.has(c.url));
-    return el('li', { className: current && current.url === c.url ? 'active' : '' }, ch, star);
+  function render(){
+    const list=filtered();$('channelGrid').replaceChildren(...list.slice(0,state.visible).map(channelCard));
+    $('channelCount').textContent=list.length.toLocaleString('fr')+' chaîne'+(list.length>1?'s':'');
+    $('status').textContent=list.length?'':'Aucune chaîne ne correspond à votre recherche.';
+    $('loadMore').hidden=list.length<=state.visible;
   }
-
-  function render() {
-    const f = filtered();
-    $('list').replaceChildren(...f.slice(0, shown).map(row));
-    $('status').textContent = f.length ? `${f.length} chaîne${f.length > 1 ? 's' : ''}` : 'Aucune chaîne trouvée.';
-    $('more').hidden = f.length <= shown;
+  function stopPlayer(){if(state.hls){state.hls.destroy();state.hls=null}video.pause();video.removeAttribute('src');video.load()}
+  function showMessage(message){$('playerMessage').textContent=message}
+  function playChannel(channel){
+    stopPlayer();state.selected=channel;render();$('nowTitle').textContent=channel.name;$('nowMeta').textContent=labelCountry(channel)+' · '+channel.group;
+    $('playerEmpty').classList.add('is-hidden');showMessage('Connexion au flux…');
+    const start=()=>video.play().then(()=>showMessage('')).catch(()=>showMessage('Appuyez sur lecture pour démarrer le direct.'));
+    const failed=()=>showMessage('Ce flux ne répond pas actuellement. Essayez une autre chaîne.');
+    video.onerror=failed;
+    if(/\.m3u8(?:$|\?)/i.test(channel.url)&&window.Hls&&Hls.isSupported()){
+      state.hls=new Hls({enableWorker:true,lowLatencyMode:false});
+      state.hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal){failed();stopPlayer()}});
+      state.hls.on(Hls.Events.MANIFEST_PARSED,start);state.hls.loadSource(channel.url);state.hls.attachMedia(video);
+    }else{video.src=channel.url;video.addEventListener('loadedmetadata',start,{once:true});video.load()}
+    video.scrollIntoView({behavior:'smooth',block:'center'});
   }
-
-  function stop() {
-    clearTimeout(timer);
-    if (hls) { hls.destroy(); hls = null; }
-    video.removeAttribute('src');
-    video.load();
+  $('search').addEventListener('input',()=>{state.visible=PAGE_SIZE;render()});
+  $('countryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
+  $('categoryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
+  $('quickFilters').addEventListener('click',e=>{const btn=e.target.closest('[data-filter]');if(!btn)return;state.active=btn.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));state.visible=PAGE_SIZE;render()});
+  $('loadMore').addEventListener('click',()=>{state.visible+=PAGE_SIZE;render()});
+  $('fullscreenBtn').addEventListener('click',()=>{const box=video.parentElement;if(document.fullscreenElement)document.exitFullscreen?.();else box.requestFullscreen?.()});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();state.installPrompt=e;$('installBtn').hidden=false});
+  $('installBtn').addEventListener('click',async()=>{if(!state.installPrompt)return;state.installPrompt.prompt();await state.installPrompt.userChoice;state.installPrompt=null;$('installBtn').hidden=true});
+  async function loadPlaylist(){
+    try{const response=await fetch(PLAYLIST,{cache:'no-cache'});if(!response.ok)throw new Error('HTTP '+response.status);const channels=NdallaM3U.parse(await response.text());if(!channels.length)throw new Error('Catalogue vide');state.all=channels;setupFilters();render();$('status').textContent=''}
+    catch(error){$('status').textContent='Impossible de charger le catalogue. Vérifiez votre connexion puis actualisez la page.';$('channelCount').textContent='Indisponible';console.error('Ndalla TV playlist:',error)}
   }
-
-  function fail(c) {
-    if (current !== c) return;
-    stop();
-    $('now').textContent = `${c.name} : lecture impossible (chaîne hors ligne, limitée à votre pays ou bloquée par le navigateur).`;
-    $('external').hidden = false;
-  }
-
-  function play(c) {
-    stop();
-    current = c;
-    render();
-    $('external').href = c.url;
-    $('external').hidden = c.kind !== 'web';
-    if (c.kind === 'web') { $('now').textContent = `${c.name} se regarde sur le site de la chaîne.`; return; }
-    $('now').textContent = `${c.name} : connexion…`;
-    timer = setTimeout(() => fail(c), 20000);
-    const start = () => video.play().catch(() => { $('now').textContent = `${c.name} : appuyez sur lecture.`; clearTimeout(timer); });
-    const isHls = /\.m3u8(\?|$)/i.test(c.url);
-    if (isHls && window.Hls && Hls.isSupported()) {
-      let recovered = false;
-      hls = new Hls();
-      hls.on(Hls.Events.ERROR, (_, d) => {
-        if (!d.fatal) return;
-        if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); }
-        else fail(c);
-      });
-      hls.on(Hls.Events.MANIFEST_PARSED, start);
-      hls.loadSource(c.url);
-      hls.attachMedia(video);
-    } else {
-      video.src = c.url;
-      start();
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  video.addEventListener('playing', () => { clearTimeout(timer); if (current) $('now').textContent = current.name; });
-  video.addEventListener('error', () => { if (current && !hls && video.getAttribute('src')) fail(current); });
-
-  async function fetchList(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const list = M3U.parse(await r.text());
-    if (!list.length) throw new Error('liste vide');
-    return list;
-  }
-
-  async function loadDefault() {
-    $('status').textContent = 'Chargement des chaînes…';
-    // La sélection TV4S est locale : elle reste disponible si la source distante échoue.
-    const selection = await fetchList('selection.m3u').catch(() => []);
-    let remote;
-    try {
-      remote = M3U.freeOnly(await fetchList(SOURCE));
-      store.set('cache', remote);
-    } catch {
-      remote = store.get('cache', []);
-    }
-    const list = M3U.merge(selection, remote);
-    if (list.length) setChannels(list, 'France');
-    else $('status').textContent = 'Impossible de charger les chaînes. Vérifiez la connexion puis rechargez la page.';
-  }
-
-  function useCustom(list) {
-    store.set('custom', list);
-    setChannels(list);
-    $('dlg').close();
-  }
-
-  $('search').oninput = () => { shown = PAGE; render(); };
-  $('group').onchange = () => { $('search').value = ''; shown = PAGE; render(); };
-  $('more').onclick = () => { shown += PAGE; render(); };
-  $('favBtn').onclick = () => { onlyFav = !onlyFav; $('favBtn').setAttribute('aria-pressed', onlyFav); shown = PAGE; render(); };
-  $('importBtn').onclick = () => { $('dlgError').textContent = ''; $('dlg').showModal(); };
-  $('load').onclick = async () => {
-    try {
-      const file = $('m3uFile').files[0], url = $('m3uUrl').value.trim();
-      if (file) {
-        const list = M3U.parse(await file.text());
-        if (!list.length) throw new Error('liste vide');
-        useCustom(list);
-      } else if (url) useCustom(await fetchList(url));
-      else $('dlgError').textContent = 'Indiquez une adresse ou un fichier.';
-    } catch (e) {
-      $('dlgError').textContent = `Chargement impossible (${e.message}). Si l'adresse est refusée, téléchargez le fichier puis importez-le.`;
-    }
-  };
-  $('reset').onclick = () => { store.del('custom'); $('dlg').close(); loadDefault(); };
-
-  const custom = store.get('custom', null);
-  custom ? setChannels(custom) : loadDefault();
+  if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  loadPlaylist();
 })();

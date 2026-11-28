@@ -2,48 +2,52 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
-<title>TV4S</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<meta name="description" content="Ndalla TV — regardez les chaînes de télévision en direct.">
+<title>Ndalla TV — Télévision en direct</title>
+<link rel="icon" href="assets/ndalla-mark.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>TV<b>4S</b></h1>
-  <input id="search" type="search" placeholder="Rechercher une chaîne" aria-label="Rechercher une chaîne">
-  <button id="importBtn" type="button">Ma liste M3U</button>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Ndalla TV accueil"><img src="assets/ndalla-mark.svg" alt=""><span>NDALLA<span class="brand-accent">TV</span></span></a>
+  <div class="top-actions">
+    <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Rechercher une chaîne…" autocomplete="off"></label>
+    <button class="icon-btn" id="installBtn" hidden aria-label="Installer Ndalla TV" title="Installer l'application">⇩</button>
+  </div>
 </header>
 <main>
-  <section id="playerBox">
-    <video id="video" controls playsinline></video>
-    <div id="now" aria-live="polite">Choisissez une chaîne.</div>
-    <a id="external" target="_blank" rel="noopener" hidden>Ouvrir dans un nouvel onglet</a>
+  <section class="welcome">
+    <div><p class="eyebrow">VOTRE TÉLÉVISION, PARTOUT</p><h1>Le direct.<br><span>Sans frontières.</span></h1><p class="welcome-copy">Retrouvez les chaînes disponibles et lancez votre programme en un instant.</p></div>
+    <div class="live-pill"><i></i> TV EN DIRECT</div>
   </section>
-  <section id="browse">
-    <div class="filters">
-      <select id="group" aria-label="Pays ou catégorie"></select>
-      <button id="favBtn" type="button" aria-pressed="false">★ Favoris</button>
+  <section class="player-section" aria-label="Lecteur vidéo">
+    <div class="player-frame">
+      <video id="video" controls playsinline preload="none" poster="assets/player-poster.svg"></video>
+      <div class="player-empty" id="playerEmpty"><div class="play-symbol">▶</div><strong>Choisissez une chaîne</strong><span>Le direct apparaîtra ici</span></div>
     </div>
-    <p id="status" aria-live="polite">Chargement des chaînes…</p>
-    <ul id="list"></ul>
-    <button id="more" type="button" hidden>Afficher plus</button>
+    <div class="now-playing"><div><span class="eyebrow">EN COURS DE LECTURE</span><h2 id="nowTitle">Aucune chaîne sélectionnée</h2><p id="nowMeta">Sélectionnez une chaîne dans la liste.</p></div><button id="fullscreenBtn" class="secondary-btn" type="button">⛶ Plein écran</button></div>
+    <p id="playerMessage" class="player-message" role="status"></p>
   </section>
+  <section class="channels-section">
+    <div class="section-heading"><div><p class="eyebrow">EXPLOREZ</p><h2>Les chaînes</h2></div><span id="channelCount" class="count">Chargement…</span></div>
+    <div class="toolbar">
+      <div class="filter-tabs" id="quickFilters">
+        <button class="tab active" data-filter="all">Toutes</button>
+        <button class="tab" data-filter="favorites">♥ Favoris</button>
+      </div>
+      <div class="select-wrap"><select id="countryFilter" aria-label="Filtrer par pays"><option value="">Tous les pays</option></select></div>
+      <div class="select-wrap"><select id="categoryFilter" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option></select></div>
+    </div>
+    <div id="status" class="status" role="status">Connexion au catalogue des chaînes…</div>
+    <div id="channelGrid" class="channel-grid"></div>
+    <button id="loadMore" class="load-more" type="button" hidden>Afficher plus de chaînes</button>
+  </section>
+  <section class="about-strip"><span class="about-icon">i</span><p>Ndalla TV référence des flux publics issus d’iptv-org. La disponibilité et les droits de diffusion dépendent de chaque chaîne et de son diffuseur. Ndalla TV n’héberge aucune vidéo.</p></section>
 </main>
-<dialog id="dlg">
-  <form method="dialog">
-    <h2>Ma liste M3U</h2>
-    <p>Ajoutez une liste que vous avez le droit d'utiliser.</p>
-    <label>Adresse de la liste<input id="m3uUrl" type="url" placeholder="https://…/liste.m3u"></label>
-    <label>ou fichier<input id="m3uFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl"></label>
-    <p id="dlgError" role="alert"></p>
-    <menu>
-      <button type="button" id="reset">Liste par défaut</button>
-      <button value="cancel">Fermer</button>
-      <button type="button" id="load" class="primary">Charger</button>
-    </menu>
-  </form>
-</dialog>
-<footer>Chaînes gratuites référencées par <a href="https://github.com/Free-TV/IPTV" target="_blank" rel="noopener">Free-TV/IPTV</a>. Sélection Sénégal et France issue de <a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">iptv-org</a>. TV4S n'héberge aucun flux.</footer>
+<footer><a class="brand footer-brand" href="./"><img src="assets/ndalla-mark.svg" alt=""><span>NDALLA<span class="brand-accent">TV</span></span></a><span>Une expérience de télévision en direct.</span><a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">Source du catalogue ↗</a></footer>
 <script src="vendor/hls.min.js"></script>
 <script src="m3u.js"></script>
 <script src="app.js"></script>
