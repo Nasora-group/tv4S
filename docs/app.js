@@ -91,15 +91,16 @@
       const backups=(detail.streams||[])
         .filter(s=>s&&s.url&&/^https:\/\//i.test(s.url)&&s.health?.status==='online'&&s.browser_playable!==false&&Array.isArray(s.sources)&&s.sources.includes('iptv-org'))
         .map(s=>s.url).filter(url=>!state.sources.includes(url));
-      state.sources.push(...backups);
-    }catch(error){console.debug('Flux de secours indisponibles:',error)}
+      return backups;
+    }catch(error){console.debug('Flux de secours indisponibles:',error);return []}
   }
   function playChannel(channel){
     stopPlayer();state.selected=channel;state.sources=[channel.url];state.sourceIndex=0;state.retrying=false;render();
     $('nowTitle').textContent=channel.name;$('nowMeta').textContent=labelCountry(channel)+' · '+channel.group;
     $('playerEmpty').classList.add('is-hidden');
     showMessage('Connexion au flux…');
-    state.fallbackPromise=loadChannelFallbacks(channel);
+    const selectedUrl=channel.url;
+    state.fallbackPromise=loadChannelFallbacks(channel).then(backups=>{if(state.selected?.url===selectedUrl)state.sources.push(...backups)});
     startSource(0);
     video.scrollIntoView({behavior:'smooth',block:'center'});
   }
