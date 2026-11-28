@@ -57,6 +57,7 @@
   }
   $('search').addEventListener('input',()=>{state.visible=PAGE_SIZE;render()});
   $('countryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
+  $('languageFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
   $('categoryFilter').addEventListener('change',()=>{state.visible=PAGE_SIZE;render()});
   $('quickFilters').addEventListener('click',e=>{const btn=e.target.closest('[data-filter]');if(!btn)return;state.active=btn.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));state.visible=PAGE_SIZE;render()});
   $('loadMore').addEventListener('click',()=>{state.visible+=PAGE_SIZE;render()});
