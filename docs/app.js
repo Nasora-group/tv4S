@@ -88,6 +88,10 @@
       const response=await fetch(HEALTH_API+encodeURIComponent(channel.id)+'.json',{cache:'no-cache'});
       if(!response.ok)return;
       const detail=await response.json();
+      const previous=healthOf(channel);
+      const verifiedStatus=['online','offline','regional','unchecked','none'].includes(detail.availability)?detail.availability:(detail.online?'online':'unconfirmed');
+      state.health.set(channel.id,{...previous,status:verifiedStatus,availability:detail.availability||verifiedStatus,online:!!detail.online,score:Number(detail.score)||previous.score,streams:Number(detail.stream_count)||previous.streams});
+      render();
       const backups=(detail.streams||[])
         .filter(s=>s&&s.url&&/^https:\/\//i.test(s.url)&&s.health?.status==='online'&&s.browser_playable!==false&&Array.isArray(s.sources)&&s.sources.includes('iptv-org'))
         .map(s=>s.url).filter(url=>!state.sources.includes(url));
