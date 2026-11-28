@@ -1,23 +1,38 @@
-# TV4S
+# Ndalla TV
 
-Lecteur IPTV pour les chaînes **gratuites** : recherche, filtre par pays, favoris et import de votre propre liste M3U.
+Application web de télévision en direct, pensée pour mobile et prête à être emballée en application Android lors de l'étape suivante.
 
-## Tester en ligne
-1. Sur GitHub : **Settings → Pages**.
-2. Source : **Deploy from a branch**, branche `main`, dossier `/docs`, puis **Save**.
-3. Après une à deux minutes : https://nasora-group.github.io/tv4S/
+## Première étape : tester sur le Web
 
-(GitHub Pages demande un dépôt public avec un compte gratuit.)
+Le site est publié avec GitHub Pages depuis le dossier `/docs` de la branche `main` :
+https://nasora-group.github.io/tv4S/
 
-## Tester en local
-    npm start     # puis http://localhost:8080
-    npm test
+Pour activer GitHub Pages : **Settings → Pages → Deploy from a branch → main → /docs → Save**.
 
-## Chaînes
-La liste est chargée depuis [Free-TV/IPTV](https://github.com/Free-TV/IPTV), qui vise les chaînes diffusées gratuitement.
-TV4S écarte en plus quelques noms de bouquets payants et n'héberge aucun flux.
-`docs/selection.m3u` ajoute des chaînes du Sénégal et de France reprises d'[iptv-org](https://github.com/iptv-org/iptv), choisies d'après le domaine du flux (la titularité des droits n'est pas vérifiée).
-Certaines chaînes sont hors ligne ou limitées à un pays. Dans la version web, les flux `http` et DASH sont masqués.
+## Fonctionnalités
 
-## Étape suivante
-Génération de l'APK Android après validation de la version web.
+- Catalogue de chaînes chargé depuis https://iptv-org.github.io/iptv/index.m3u
+- Recherche par nom, pays et langue
+- Filtres pays et catégories
+- Lecteur HLS intégré
+- Favoris conservés sur l'appareil
+- Interface responsive et installable comme PWA
+- Cache hors ligne de l'interface (les flux TV nécessitent Internet)
+
+## Développement local
+
+Le projet est statique : ouvrir `docs/index.html` via un serveur HTTP local. Par exemple :
+
+```bash
+npx http-server docs -p 8080
+```
+
+Tests du parseur :
+
+```bash
+npm test
+```
+
+## Source et droits
+
+Le catalogue est fourni par le projet communautaire iptv-org. Ndalla TV n'héberge, ne retransmet et ne garantit aucun flux. Chaque chaîne et son diffuseur restent responsables des droits applicables. Les flux peuvent être indisponibles, géo-restreints ou retirés à tout moment.
