@@ -10,12 +10,14 @@
   const countryNames=new Intl.DisplayNames(['fr'],{type:'region'});
   const labelCountry=c=>{const code=(c.country||'').toUpperCase();if(!code||code==='AUTRES')return 'Autres';return /^[A-Z]{2}$/.test(code)?(countryNames.of(code)||code):c.country};
   const unique=arr=>[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const languagesOf=c=>(c.language||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean);
   function filtered(){
-    const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, category=$('categoryFilter').value;
-    return state.all.filter(c=>(!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!category||c.group===category)&&(state.active!=='favorites'||favorites.has(c.url)));
+    const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, language=$('languageFilter').value, category=$('categoryFilter').value;
+    return state.all.filter(c=>(!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!language||languagesOf(c).includes(language))&&(!category||c.group===category)&&(state.active!=='favorites'||favorites.has(c.url)));
   }
   function setupFilters(){
     $('countryFilter').replaceChildren(new Option('Tous les pays',''),...unique(state.all.map(labelCountry)).map(x=>new Option(x,x)));
+    $('languageFilter').replaceChildren(new Option('Toutes les langues',''),...unique(state.all.flatMap(languagesOf)).map(x=>new Option(x,x)));
     $('categoryFilter').replaceChildren(new Option('Toutes les catégories',''),...unique(state.all.map(c=>c.group)).map(x=>new Option(x,x)));
   }
   function initials(name){return(name||'TV').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
