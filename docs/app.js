@@ -53,7 +53,7 @@
     $('status').textContent=list.length?'': 'Aucune chaîne ne correspond à votre recherche.';
     $('loadMore').hidden=list.length<=state.visible;
   }
-  function stopPlayer(){if(state.hls){state.hls.destroy();state.hls=null}video.onerror=null;video.pause();video.removeAttribute('src');video.load();video.hidden=false;video.parentElement.querySelectorAll('.official-player').forEach(frame=>frame.remove())}
+  function stopPlayer(){if(document.fullscreenElement)leavePlayerFullscreen();if(state.hls){state.hls.destroy();state.hls=null}video.onerror=null;video.pause();video.removeAttribute('src');video.load();video.hidden=false;video.parentElement.querySelectorAll('.official-player').forEach(frame=>frame.remove())}
   function showMessage(message){$('playerMessage').textContent=message}
   function startSource(index){
     if(index>=state.sources.length){showMessage('Ce flux ne fonctionne pas. Aucun autre flux vérifié n’est disponible pour cette chaîne.');state.retrying=false;return}
@@ -137,7 +137,35 @@
   ['countryFilter','languageFilter','categoryFilter','availabilityFilter'].forEach(id=>$(id).addEventListener('change',()=>{state.visible=PAGE_SIZE;render()}));
   $('quickFilters').addEventListener('click',e=>{const btn=e.target.closest('[data-filter]');if(!btn)return;state.active=btn.dataset.filter;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));state.visible=PAGE_SIZE;render()});
   $('loadMore').addEventListener('click',()=>{state.visible+=PAGE_SIZE;render()});
-  $('fullscreenBtn').addEventListener('click',()=>{const box=video.parentElement;if(document.fullscreenElement)document.exitFullscreen?.();else box.requestFullscreen?.()});
+  async function enterPlayerFullscreen(){
+    const box=video.parentElement;
+    try{
+      if(!document.fullscreenElement&&box.requestFullscreen)await box.requestFullscreen();
+      try{await screen.orientation?.lock?.('landscape')}catch(error){console.debug('Orientation lock not supported:',error)}
+    }catch(error){showMessage('Le plein écran n’est pas disponible sur cet appareil.')}
+  }
+  async function leavePlayerFullscreen(){
+    try{if(document.fullscreenElement)await document.exitFullscreen()}catch(error){console.debug('Fullscreen exit:',error)}
+    try{screen.orientation?.unlock?.()}catch{}
+  }
+  $('fullscreenBtn').addEventListener('click',()=>document.fullscreenElement?leavePlayerFullscreen():enterPlayerFullscreen());
+  document.addEventListener('fullscreenchange',()=>{
+    $('fullscreenBtn').textContent=document.fullscreenElement?'↙ Quitter le plein écran':'⛶ Plein écran';
+    if(!document.fullscreenElement){try{screen.orientation?.unlock?.()}catch{}}
+  });
+  // Android hardware Back: leave the immersive player before navigating away.
+  if(history.pushState){
+    history.pushState({ndallaPlayer:true},'',location.href);
+    window.addEventListener('popstate',()=>{
+      if(document.fullscreenElement){leavePlayerFullscreen();history.pushState({ndallaPlayer:true},'',location.href);return}
+      history.pushState({ndallaPlayer:true},'',location.href);
+    });
+  }
+  document.addEventListener('keydown',event=>{
+    if((event.key==='Escape'||event.key==='Backspace')&&document.fullscreenElement){
+      event.preventDefault();leavePlayerFullscreen();
+    }
+  });
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();state.installPrompt=e;$('installBtn').hidden=false});
   $('installBtn').addEventListener('click',async()=>{if(!state.installPrompt)return;state.installPrompt.prompt();await state.installPrompt.userChoice;state.installPrompt=null;$('installBtn').hidden=true});
   async function loadPlaylist(){
