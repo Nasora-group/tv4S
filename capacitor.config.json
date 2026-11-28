@@ -1,0 +1,8 @@
+{
+  "appId": "com.ndallatv.app",
+  "appName": "Ndalla TV",
+  "webDir": "docs",
+  "server": {
+    "androidScheme": "https"
+  }
+}
