@@ -7,7 +7,8 @@
   function readStore(key,fallback){try{return JSON.parse(localStorage.getItem('ndalla.'+key))??fallback}catch{return fallback}}
   function saveStore(key,value){try{localStorage.setItem('ndalla.'+key,JSON.stringify(value))}catch{}}
   const safeLogo=url=>/^https:\/\//i.test(url||'');
-  const countryNames=new Intl.DisplayNames(['fr'],{type:'region'});\n  const labelCountry=c=>{const code=(c.country||'').toUpperCase();if(!code||code==='AUTRES')return 'Autres';return /^[A-Z]{2}$/.test(code)?(countryNames.of(code)||code):c.country};
+  const countryNames=new Intl.DisplayNames(['fr'],{type:'region'});
+  const labelCountry=c=>{const code=(c.country||'').toUpperCase();if(!code||code==='AUTRES')return 'Autres';return /^[A-Z]{2}$/.test(code)?(countryNames.of(code)||code):c.country};
   const unique=arr=>[...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
   function filtered(){
     const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, category=$('categoryFilter').value;
