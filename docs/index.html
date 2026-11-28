@@ -41,8 +41,10 @@
       <div class="select-wrap"><select id="countryFilter" aria-label="Filtrer par pays"><option value="">Tous les pays</option></select></div>
       <div class="select-wrap"><select id="languageFilter" aria-label="Filtrer par langue"><option value="">Toutes les langues</option></select></div>
       <div class="select-wrap"><select id="categoryFilter" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option></select></div>
+      <div class="select-wrap"><select id="availabilityFilter" aria-label="Filtrer par disponibilité"><option value="">Tous les états</option><option value="online">Fonctionnelles</option><option value="offline">Indisponibles</option><option value="regional">Régionales</option><option value="unconfirmed">À vérifier</option><option value="none">Sans flux</option><option value="unchecked">Non vérifiées</option></select></div>
     </div>
     <div id="status" class="status" role="status">Connexion au catalogue des chaînes…</div>
+    <p id="healthInfo" class="health-info">Chargement des informations de disponibilité…</p>
     <div id="channelGrid" class="channel-grid"></div>
     <button id="loadMore" class="load-more" type="button" hidden>Afficher plus de chaînes</button>
   </section>
@@ -51,6 +53,7 @@
 <footer><a class="brand footer-brand" href="./"><img src="assets/ndalla-mark.svg" alt=""><span>NDALLA<span class="brand-accent">TV</span></span></a><span>Une expérience de télévision en direct.</span><a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">Source du catalogue ↗</a></footer>
 <script src="vendor/hls.min.js"></script>
 <script src="m3u.js"></script>
+<script src="health.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
