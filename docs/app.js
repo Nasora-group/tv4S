@@ -20,7 +20,7 @@
     const q=$('search').value.trim().toLocaleLowerCase('fr'), country=$('countryFilter').value, language=$('languageFilter').value, category=$('categoryFilter').value, availability=$('availabilityFilter').value;
     return state.all.filter(c=>{
       const health=healthOf(c);
-      return (!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!language||languagesOf(c).includes(language))&&(!category||c.group===category)&&(!availability||health.status===availability)&&(state.active!=='favorites'||favorites.has(c.url));
+      return (!q||[c.name,c.country,c.group,c.language].join(' ').toLocaleLowerCase('fr').includes(q))&&(!country||labelCountry(c)===country)&&(!language||languagesOf(c).includes(language))&&(!category||c.group===category)&&(!availability||health.status===availability)&&(state.active!=='favorites'||favorites.has(c.url))&&(state.active!=='senegal'||c.country==='SN');
     });
   }
   function setupFilters(){
