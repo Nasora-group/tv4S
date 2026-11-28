@@ -9,7 +9,7 @@ test('lit les états depuis les colonnes déclarées par l’index',()=>{
  ]};
  const map=parseIndex(index);
  assert.equal(map.get('News.fr').status,'online');
- assert.equal(map.get('Local.sn').status,'offline');
+ assert.equal(map.get('Local.sn').status,'unconfirmed');
  assert.equal(map.get('New.uk').status,'unchecked');
  assert.equal(map.get('News.fr').quality,'1080p');
 });
