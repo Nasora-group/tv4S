@@ -47,7 +47,16 @@
 
   const freeOnly = list => list.filter(c => !PAID.test(c.name));
 
-  const api = { parse, freeOnly };
+  // Réunit deux listes sans répéter une adresse dans un même groupe.
+  function merge(first, second) {
+    const seen = new Set();
+    return [...first, ...second].filter(c => {
+      const key = c.group + '|' + c.url;
+      return !seen.has(key) && seen.add(key);
+    });
+  }
+
+  const api = { parse, freeOnly, merge };
   if (typeof module !== 'undefined') module.exports = api;
   else root.M3U = api;
 })(this);

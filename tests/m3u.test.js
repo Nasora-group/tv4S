@@ -24,3 +24,15 @@ test('analyse les noms, groupes et types', () => {
 test('écarte les bouquets payants', () => {
   assert.deepStrictEqual(freeOnly(parse(sample)).map(c => c.name), ['Une, deux', 'Web']);
 });
+
+test('fusionne sans doublon', () => {
+  const { merge } = require('../docs/m3u.js');
+  const l = parse(sample);
+  assert.strictEqual(merge(l, l).length, l.length);
+});
+
+test('la sélection locale est lisible sur une page https', () => {
+  const l = parse(require('fs').readFileSync(__dirname + '/../docs/selection.m3u', 'utf8'));
+  assert.ok(l.some(c => c.group === 'Sénégal') && l.some(c => c.group === 'France'));
+  assert.ok(l.every(c => c.url.startsWith('https:')));
+});

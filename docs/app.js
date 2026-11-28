@@ -121,15 +121,18 @@
 
   async function loadDefault() {
     $('status').textContent = 'Chargement des chaînes…';
+    // La sélection TV4S est locale : elle reste disponible si la source distante échoue.
+    const selection = await fetchList('selection.m3u').catch(() => []);
+    let remote;
     try {
-      const list = M3U.freeOnly(await fetchList(SOURCE));
-      store.set('cache', list);
-      setChannels(list, 'France');
+      remote = M3U.freeOnly(await fetchList(SOURCE));
+      store.set('cache', remote);
     } catch {
-      const cache = store.get('cache', null);
-      if (cache) return setChannels(cache, 'France');
-      $('status').textContent = 'Impossible de charger les chaînes. Vérifiez la connexion puis rechargez la page.';
+      remote = store.get('cache', []);
     }
+    const list = M3U.merge(selection, remote);
+    if (list.length) setChannels(list, 'France');
+    else $('status').textContent = 'Impossible de charger les chaînes. Vérifiez la connexion puis rechargez la page.';
   }
 
   function useCustom(list) {
