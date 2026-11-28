@@ -3,7 +3,6 @@
   const PLAYLIST='https://iptv-org.github.io/iptv/index.m3u';
   const HEALTH_INDEX='https://dearbulut.github.io/iptv/api/v1/search.json';
   const HEALTH_API='https://dearbulut.github.io/iptv/api/v1/channels/';
-  const SENEGAL_PLAYLIST='https://iptv-org.github.io/iptv/countries/sn.m3u';
   const PAGE_SIZE=36;
   const $=id=>document.getElementById(id), video=$('video');
   const state={all:[],visible:PAGE_SIZE,active:'all',selected:null,hls:null,installPrompt:null,health:new Map(),healthLoaded:false,sources:[],sourceIndex:0,retrying:false,fallbackPromise:null};
@@ -143,13 +142,11 @@
   $('installBtn').addEventListener('click',async()=>{if(!state.installPrompt)return;state.installPrompt.prompt();await state.installPrompt.userChoice;state.installPrompt=null;$('installBtn').hidden=true});
   async function loadPlaylist(){
     try{
-      const [mainResult,snResult]=await Promise.allSettled([fetch(PLAYLIST,{cache:'no-cache'}),fetch(SENEGAL_PLAYLIST,{cache:'no-cache'})]);
-      const byUrl=new Map();
-      if(mainResult.status==='fulfilled'&&mainResult.value.ok){for(const c of NdallaM3U.parse(await mainResult.value.text()))byUrl.set(c.url,c)}
-      if(snResult.status==='fulfilled'&&snResult.value.ok){for(const c of NdallaM3U.parse(await snResult.value.text())){const old=byUrl.get(c.url);byUrl.set(c.url,{...old,...c,country:'SN',group:old?.group||'Télévision',language:old?.language||'Français;Wolof'})}}
-      if(window.NdallaSenegal){for(const c of NdallaSenegal.channels)if(!byUrl.has(c.url))byUrl.set(c.url,c)}
-      state.all=[...byUrl.values()];if(!state.all.length)throw new Error('Catalogue vide');setupFilters();render();$('status').textContent='';
-      $('healthInfo').textContent='Catalogue international complété par les flux publics du Sénégal et les accès officiels des diffuseurs. Les directs YouTube ou sites externes dépendent de leur programmation.';
+      const response=await fetch(PLAYLIST,{cache:'no-cache'});
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      state.all=NdallaM3U.parse(await response.text());
+      if(!state.all.length)throw new Error('Catalogue vide');setupFilters();render();$('status').textContent='';
+      $('healthInfo').textContent='Catalogue chargé directement depuis la playlist publique iptv-org index.m3u. Les chaînes et leurs métadonnées proviennent de cette source.';
     }catch(error){$('status').textContent='Impossible de charger le catalogue. Vérifiez votre connexion puis actualisez la page.';$('channelCount').textContent='Indisponible';console.error('Ndalla TV playlist:',error)}
   }
   if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
