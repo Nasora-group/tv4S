@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b12">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Ndalla TV">\n<link rel="apple-touch-icon" href="assets/ndalla-mark.svg">
+<meta name="theme-color" content="#080b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ndalla TV">
+<link rel="apple-touch-icon" href="assets/ndalla-mark.svg">
 <meta name="description" content="Ndalla TV — regardez les chaînes de télévision en direct.">
 <title>Ndalla TV — Télévision en direct</title>
 <link rel="icon" href="assets/ndalla-mark.svg" type="image/svg+xml">
@@ -22,6 +27,19 @@
   <section class="welcome">
     <div><p class="eyebrow">VOTRE TÉLÉVISION, PARTOUT</p><h1>Le direct.<br><span>Sans frontières.</span></h1><p class="welcome-copy">Retrouvez les chaînes disponibles et lancez votre programme en un instant.</p></div>
     <div class="live-pill"><i></i> TV EN DIRECT</div>
+  </section>
+  <section class="canalplus-panel" aria-labelledby="canalplusTitle">
+    <div class="canalplus-copy">
+      <p class="eyebrow">ACCÈS OFFICIEL</p>
+      <h2 id="canalplusTitle">CANAL+ <span>Sénégal</span></h2>
+      <p>Retrouvez les chaînes, le sport, le cinéma et les programmes de votre abonnement sur la plateforme officielle CANAL+.</p>
+      <small>Connexion et abonnement CANAL+ requis. Les contenus disponibles dépendent de votre formule.</small>
+    </div>
+    <div class="canalplus-actions">
+      <a class="canalplus-primary" href="https://www.canalplus.com/sn/" aria-label="Ouvrir CANAL+ Sénégal">Ouvrir CANAL+ <span aria-hidden="true">↗</span></a>
+      <a class="canalplus-secondary" href="https://play.google.com/store/apps/details?id=com.canal.android.canal" target="_blank" rel="noopener noreferrer">Installer l’application Android</a>
+      <a class="canalplus-offers" href="https://subscribe.canalplus.com/sn/" target="_blank" rel="noopener noreferrer">Voir les offres CANAL+</a>
+    </div>
   </section>
   <section class="player-section" aria-label="Lecteur vidéo">
     <div class="player-frame">
@@ -48,7 +66,7 @@
     <div id="channelGrid" class="channel-grid"></div>
     <button id="loadMore" class="load-more" type="button" hidden>Afficher plus de chaînes</button>
   </section>
-  <section class="about-strip"><span class="about-icon">i</span><p>Ndalla TV référence des flux publics issus d’iptv-org. La disponibilité et les droits de diffusion dépendent de chaque chaîne et de son diffuseur. Ndalla TV n’héberge aucune vidéo.</p></section>
+  <section class="about-strip"><span class="about-icon">i</span><p>Ndalla TV référence des flux publics issus d’iptv-org. La disponibilité et les droits de diffusion dépendent de chaque chaîne et de son diffuseur. Ndalla TV n’héberge aucune vidéo. L’accès CANAL+ est fourni séparément par la plateforme officielle et reste soumis à votre abonnement.</p></section>
 </main>
 <footer><a class="brand footer-brand" href="./"><img src="assets/ndalla-mark.svg" alt=""><span>NDALLA<span class="brand-accent">TV</span></span></a><span>Une expérience de télévision en direct.</span><a href="https://github.com/iptv-org/iptv" target="_blank" rel="noopener">Source du catalogue ↗</a></footer>
 <script src="vendor/hls.min.js"></script>
