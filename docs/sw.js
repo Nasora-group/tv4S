@@ -1,4 +1,4 @@
-const CACHE='ndalla-tv-shell-v4';
+const CACHE='ndalla-tv-shell-v5';
 const FILES=['./','./index.html','./style.css','./app.js','./m3u.js','./health.js','./manifest.webmanifest','./assets/ndalla-mark.svg','./assets/player-poster.svg','./vendor/hls.min.js'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
